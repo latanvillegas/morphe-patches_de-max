@@ -34,6 +34,34 @@ public final class Services {
         }
     }
 
+    // The conversion wrappers ignore native status codes. Never report a missing conversion as successful.
+    private static final ConcurrentHashMap<String, Boolean> MEDIA_LIBRARIES = new ConcurrentHashMap<>();
+
+    private static void requireMediaLibrary(String name) {
+        boolean available = MEDIA_LIBRARIES.computeIfAbsent(name, key -> {
+            try {
+                System.loadLibrary(key);
+                return true;
+            } catch (UnsatisfiedLinkError e) {
+                Log.w("UA", "media JNI not available: " + key);
+                return false;
+            }
+        });
+        if (!available) throw new UnsupportedOperationException("Media JNI unavailable: " + name);
+    }
+
+    public static void requireSumeMediaBuffer() {
+        requireMediaLibrary("sume_mediabuffer_jni.media.samsung");
+    }
+
+    public static void requireSumCore() {
+        requireMediaLibrary("sum_core_jni.media.samsung");
+    }
+
+    public static void requireVeFramework() {
+        requireMediaLibrary("veframework.videoeditor.samsung");
+    }
+
     // ---- providers only One UI has --------------------------------------------------------------------------------
 
     private static final ConcurrentHashMap<String, Boolean> PRESENT = new ConcurrentHashMap<>();

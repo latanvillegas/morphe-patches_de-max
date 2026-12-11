@@ -52,6 +52,9 @@ public class SemMediaPlayer {
     }
     public interface OnInfoListener {
     }
+    // 3.7.21.3 uses TrackInfo[] in listener signatures, even when the vendor player is unavailable.
+    public static class TrackInfo {
+    }
     public interface OnInitCompleteListener {
     }
     public interface OnPlaybackCompleteListener {

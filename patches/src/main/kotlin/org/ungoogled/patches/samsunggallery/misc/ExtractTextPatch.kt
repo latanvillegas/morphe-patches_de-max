@@ -79,10 +79,12 @@ val extractTextPatch = bytecodePatch(
         )
 
         // The text extraction library also wants One UI 4.1.1 or later (One UI's version reads 0 elsewhere).
-        mutableClassDefByOrNull(TEXT_EXTRACTION_RUNE)?.methods?.firstOrNull {
-            it.name == "isSupportOcr" && it.parameterTypes.isEmpty() && it.returnType == "Z"
+        val ocrGetter = if (packageMetadata.versionName == "16.0.00.40") "getSUPPORT_OCR" else "isSupportOcr"
+        mutableClassDefByOrNull(TEXT_EXTRACTION_RUNE)?.methods?.singleOrNull {
+            it.name == ocrGetter && it.parameterTypes.isEmpty() && it.returnType == "Z" &&
+                (it.implementation?.registerCount ?: 0) >= 1
         }?.addInstructions(0, "const/4 v0, 0x1\nreturn v0")
-            ?: throw PatchException("no isSupportOcr in the text extraction library")
+            ?: throw PatchException("no $ocrGetter in the text extraction library")
 
         // Selecting text vibrates with One UI's own waveform type (VibrationEffect.SemMagnitudeType), a class other
         // phones don't have: press and hold on text crashed Gallery. Android's own tick and click instead.

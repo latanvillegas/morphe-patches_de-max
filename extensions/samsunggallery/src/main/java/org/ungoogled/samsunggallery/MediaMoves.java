@@ -103,6 +103,23 @@ public final class MediaMoves {
         requestWrite(context, Arrays.asList(files), "edit");
     }
 
+    /** Gallery 16 expands burst groups on FileHandler. Request access only through the usual MediaStore dialog. */
+    public static void beforeEditGroup(Object group) {
+        Context context = MediaMirror.context();
+        if (context == null || group == null || Looper.myLooper() == Looper.getMainLooper()) return;
+        List<Object> files = new ArrayList<>();
+        if (group instanceof Collection<?>) {
+            files.addAll((Collection<?>) group);
+        } else if (group instanceof Object[]) {
+            files.addAll(Arrays.asList((Object[]) group));
+        } else {
+            Log.w(MediaRequests.TAG, "Unexpected group shot list: " + group.getClass().getName());
+            return;
+        }
+        files.removeIf(item -> item == null);
+        if (!files.isEmpty()) requestWrite(context, files, "edit group");
+    }
+
     /**
      * MpQLocalDbOperation.updateDatabaseByCopyInsteadOfMove: a move to another storage (or one that replaces an
      * item) copies, then removes the original by its MediaStore files uri, which the write access above does not

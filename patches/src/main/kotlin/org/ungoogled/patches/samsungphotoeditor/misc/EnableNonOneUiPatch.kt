@@ -151,7 +151,13 @@ private val nativeLibrariesPatch = bytecodePatch(
 
     execute {
         // Before the loads move: classes are matched by their own System.loadLibrary call.
-        val stubbed = stubNativeLibraries(ONE_UI_LIBRARIES)
+        val guarded = if (packageMetadata.versionName == "3.7.21.3") guardMissingMediaJni() else emptySet()
+        // 3.7.21.3 uses an external VEKit loader. Keep its real native calls guarded instead of returning fake success.
+        val libraries = if (packageMetadata.versionName == "3.7.21.3")
+            ONE_UI_LIBRARIES - "veframework.videoeditor.samsung" else ONE_UI_LIBRARIES
+        val stubbed = stubNativeLibraries(libraries)
+        val overlap = guarded.intersect(stubbed.keys)
+        if (overlap.isNotEmpty()) throw PatchException("Guarded media JNI classes must not be stubbed: $overlap")
         val moved = redirectCalls(
             mapOf(
                 "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V" to

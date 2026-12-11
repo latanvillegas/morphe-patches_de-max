@@ -14,6 +14,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.w3c.dom.Element
 
 private const val FAVORITES = "Lorg/ungoogled/samsunggallery/Favorites;"
@@ -42,6 +43,8 @@ private const val ALBUM_API = "Lcom/samsung/android/gallery/database/dal/mp/help
 private const val FILE_OPERATION_SERVICE = "Lcom/samsung/android/gallery/app/service/FileOperationService;"
 private const val PROGRESS_SERVICE = "Lcom/samsung/android/gallery/app/service/abstraction/AbsProgressService;"
 private const val FILE_EDITOR = "Lcom/samsung/android/gallery/module/fileio/redact/FileEditor;"
+private const val BATCH_FILE_APPLIER = "Lcom/samsung/android/gallery/module/fileio/redact/BatchFileApplier;"
+private const val SINGLE_FILE_APPLIER = "Lcom/samsung/android/gallery/module/fileio/redact/SingleFileApplier;"
 private const val LOCAL_DB_OPERATION = "Lcom/samsung/android/gallery/module/fileio/database/mpq/MpQLocalDbOperation;"
 private const val FILE_INFO = "Lcom/samsung/android/gallery/module/fileio/type/FileInfo;"
 private const val LOCAL_CLOUD_FILE_OPERATION = "Lcom/samsung/android/gallery/module/fileio/abstraction/LocalCloudFileOperation;"
@@ -280,21 +283,63 @@ internal val mediaChangesPatch = bytecodePatch(
         method(LOCAL_DB_OPERATION, "updateDatabaseByCopyInsteadOfMove", listOf("Landroid/content/Context;", FILE_INFO))
             .addInstructions(0, "invoke-static/range { p2 .. p2 }, $MEDIA_MOVES->removeSource(Ljava/lang/Object;)V")
 
-        // The details screen's rename, date and location changes (and the timeline's bulk ones) go through FileEditor:
-        // the same write request for its items, on its file thread, before the first.
-        method(FILE_EDITOR, "handleFile", emptyList()).apply {
-            if (mutableClassDefBy(definingClass).fields.none { it.name == "mFiles" && it.type == "[$FILE_ITEM" }) {
-                throw PatchException("Gallery's FileEditor has no mFiles")
+        // Request MediaStore write access before editing any target, on Gallery's file thread.
+        fun patchFileApplier(type: String, field: String, single: Boolean) {
+            val fieldType = if (single) FILE_ITEM else "[$FILE_ITEM"
+            method(type, "handleFile", emptyList()).apply {
+                if (returnType != "V" || AccessFlags.STATIC.isSet(accessFlags)) {
+                    throw PatchException("$type.handleFile() is not an instance void method")
+                }
+                if (mutableClassDefBy(definingClass).fields.none {
+                        it.name == field && it.type == fieldType && !AccessFlags.STATIC.isSet(it.accessFlags)
+                    }) {
+                    throw PatchException("$type has no instance field $field:$fieldType")
+                }
+                requireLocal()
+                if (implementation!!.registerCount > 16) throw PatchException("$type.handleFile() has too many registers")
+                addInstructions(0, buildString {
+                    appendLine("iget-object v0, p0, $type->$field:$fieldType")
+                    if (single) {
+                        appendLine("filled-new-array { v0 }, [Ljava/lang/Object;")
+                        appendLine("move-result-object v0")
+                    }
+                    appendLine("invoke-static { v0 }, $MEDIA_MOVES->beforeEdit([Ljava/lang/Object;)V")
+                })
             }
-            requireLocal()
-            if (implementation!!.registerCount > 16) throw PatchException("FileEditor.handleFile() has too many registers")
-            addInstructions(
-                0,
-                """
-                    iget-object v0, p0, $FILE_EDITOR->mFiles:[$FILE_ITEM
-                    invoke-static { v0 }, $MEDIA_MOVES->beforeEdit([Ljava/lang/Object;)V
-                """,
-            )
+        }
+        if (packageMetadata.versionName == "16.0.00.40") {
+            patchFileApplier(BATCH_FILE_APPLIER, "mTargets", single = false)
+            patchFileApplier(SINGLE_FILE_APPLIER, "mTarget", single = true)
+
+            // The batch applier can expand a burst into additional files after its initial write request.
+            // Use the actual list returned by the group loader, without changing the result or the redaction flow.
+            method(BATCH_FILE_APPLIER, "handleGroup", listOf("I")).apply {
+                val instructions = implementation!!.instructions
+                val calls = instructions.withIndex().filter { (_, instruction) ->
+                    val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                    ref != null && ref.definingClass.endsWith("/GroupItemLoader;") &&
+                        ref.name == "getGroupShotList" &&
+                        ref.parameterTypes.map { it.toString() } ==
+                            listOf("Lcom/samsung/android/gallery/module/data/MediaItem;")
+                }
+                val call = calls.singleOrNull()
+                    ?: throw PatchException("Expected one group shot list loader, found ${calls.size}")
+                val ref = (call.value as ReferenceInstruction).reference as MethodReference
+                if (ref.returnType !in setOf("Ljava/util/List;", "Ljava/util/ArrayList;",
+                        "Ljava/util/Collection;", "Ljava/util/LinkedList;") &&
+                    !ref.returnType.startsWith("[L")) {
+                    throw PatchException("Unexpected group shot list type ${ref.returnType}")
+                }
+                val result = instructions.getOrNull(call.index + 1)
+                if (result?.opcode != Opcode.MOVE_RESULT_OBJECT || result !is OneRegisterInstruction) {
+                    throw PatchException("Group shot list loader has no object result")
+                }
+                val register = result.registerA
+                addInstructions(call.index + 2,
+                    "invoke-static/range { v$register .. v$register }, $MEDIA_MOVES->beforeEditGroup(Ljava/lang/Object;)V")
+            }
+        } else {
+            patchFileApplier(FILE_EDITOR, "mFiles", single = false)
         }
 
         // "Hide albums" (Albums > More) set is_hide on the album's files in Samsung's media provider, a column MediaStore

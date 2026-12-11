@@ -33,7 +33,9 @@ private const val OPEN = "openShortcutTab"
  * A tab: its id (an id Gallery already has, used here only as the tab's tag: ids added by a patch get their numbers
  * after the code is patched), the Menu entry it opens (MenuHolder field), its icon and title, and its virtual album.
  */
-private class Tab(val key: String, val id: String, val holder: String, val icon: String, val title: String, val bucket: String?)
+private class Tab(val key: String, val id: String, val holder: String, val icon: String, val title: String, val bucket: String?) {
+    fun idFor(version: String?) = if (key == "recent" && version == "16.0.00.40") "recent_item" else id
+}
 
 private val TABS = listOf(
     Tab("videos", "video", "VIDEOS", "gallery_ic_menu_video", "smart_album_videos", null),
@@ -73,7 +75,7 @@ val navigationBarTabsPatch = bytecodePatch(
                             xml.createElement("item").apply {
                                 setAttribute("android:icon", "@drawable/${tab.icon}")
                                 setAttribute("android:enabled", "true")
-                                setAttribute("android:id", "@id/${tab.id}")
+                                setAttribute("android:id", "@id/${tab.idFor(packageMetadata.versionName)}")
                                 setAttribute("android:title", "@string/${tab.title}")
                             },
                             menu,
@@ -97,7 +99,8 @@ val navigationBarTabsPatch = bytecodePatch(
 
         // A shortcut tab opens its album the way the Menu tab's entry does (its locationKey, and for Favorites and Recent
         // the album published first), and the bar goes back to the tab that was showing, as after Menu.
-        val ids = TABS.associateWith { resourceId(ResourceType.ID, it.id).toInt() }
+        val ids = TABS.associateWith { resourceId(ResourceType.ID, it.idFor(packageMetadata.versionName)).toInt() }
+        if (ids.values.toSet().size != ids.size) throw PatchException("Gallery shortcut tab IDs are not unique")
         val open = ImmutableMethod(
             SELECT_LISTENER, OPEN, listOf(ImmutableMethodParameter(SELECT_LISTENER, null, null), ImmutableMethodParameter(tabType, null, null)),
             "Z", AccessFlags.PRIVATE.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(6),

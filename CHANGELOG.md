@@ -1,3 +1,9 @@
+## [2.11.0-dev.2](https://github.com/latanvillegas/morphe-patches_de-max/compare/v2.11.0-dev.1...v2.11.0-dev.2) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **samsunggallery:** handle both download-dialog paths on 16.0.00.40 ([797adf0](https://github.com/latanvillegas/morphe-patches_de-max/commit/797adf0774bcf6ec64928668d1d42142c9913946))
+
 ## [2.11.0-dev.1](https://github.com/latanvillegas/morphe-patches_de-max/compare/v2.10.4...v2.11.0-dev.1) (2026-12-11)
 
 ### ✨ New Features

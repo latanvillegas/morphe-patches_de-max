@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-11T06:17:29",
-  "description": "## [2.11.0-dev.1](https://github.com/latanvillegas/morphe-patches_de-max/compare/v2.10.4...v2.11.0-dev.1) (2026-12-11)\n\n### ✨ New Features\n\n* **samsung:** support Gallery 16.0.00.40 and Photo Editor 3.7.21.3 ([5fe0de3](https://github.com/latanvillegas/morphe-patches_de-max/commit/5fe0de3d8c105dc7401c2ed2154f7936ee110ee5))",
-  "download_url": "https://github.com/latanvillegas/morphe-patches_de-max/releases/download/v2.11.0-dev.1/patches-2.11.0-dev.1.mpp",
+  "created_at": "2026-12-11T06:31:28",
+  "description": "## [2.11.0-dev.2](https://github.com/latanvillegas/morphe-patches_de-max/compare/v2.11.0-dev.1...v2.11.0-dev.2) (2026-12-11)\n\n### 🐛 Bug Fixes\n\n* **samsunggallery:** handle both download-dialog paths on 16.0.00.40 ([797adf0](https://github.com/latanvillegas/morphe-patches_de-max/commit/797adf0774bcf6ec64928668d1d42142c9913946))",
+  "download_url": "https://github.com/latanvillegas/morphe-patches_de-max/releases/download/v2.11.0-dev.2/patches-2.11.0-dev.2.mpp",
   "signature_download_url": "",
-  "version": "2.11.0-dev.1"
+  "version": "2.11.0-dev.2"
 }

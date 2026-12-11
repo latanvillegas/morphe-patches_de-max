@@ -9,6 +9,9 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -111,19 +114,76 @@ internal val photoEditPatch = bytecodePatch(
                 it.parameterTypes[1] == "Ljava/lang/String;"
         } ?: throw PatchException("no showGotoStoreIfDeleted(Context, String, String, boolean, listener) in $MISSING_PACKAGE")
         request.addInstructions(0, "invoke-static { p1 }, $STORE_GUIDES->requested(Ljava/lang/String;)V")
-        val shows = missing.methods.mapNotNull { m ->
-            val insns = m.implementation?.instructions?.toList() ?: return@mapNotNull null
-            if (insns.none { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == DOWNLOAD_BUILD }) return@mapNotNull null
-            val show = insns.indexOfFirst {
-                it.opcode == Opcode.INVOKE_VIRTUAL && ((it as ReferenceInstruction).reference as MethodReference).let { r ->
-                    r.name == "show" && r.parameterTypes.isEmpty() && r.returnType == "V"
+        val modern = packageMetadata.versionName == "16.0.00.40"
+        val shows = missing.methods.flatMap { m ->
+            val insns = m.implementation?.instructions?.toList() ?: return@flatMap emptyList()
+            val builders = insns.indices.filter { i ->
+                ((insns[i] as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == DOWNLOAD_BUILD
+            }
+            if (builders.isEmpty()) return@flatMap emptyList()
+
+            // Keep the exact legacy selector for the previously supported build.
+            if (!modern) {
+                val show = insns.indexOfFirst {
+                    it.opcode == Opcode.INVOKE_VIRTUAL && ((it as ReferenceInstruction).reference as MethodReference).let { r ->
+                        r.name == "show" && r.parameterTypes.isEmpty() && r.returnType == "V"
+                    }
+                }
+                return@flatMap if (show < 0) emptyList() else listOf(m to show)
+            }
+
+            // Gallery 16 has two download-dialog paths. Match the actual builder result (including
+            // object-register copies), not just any show() in a method that happens to build a dialog.
+            val matched = linkedSetOf<Int>()
+            for (build in builders) {
+                val result = insns.getOrNull(build + 1)
+                if (result?.opcode != Opcode.MOVE_RESULT_OBJECT || result !is OneRegisterInstruction) {
+                    throw PatchException("MissingPackage.${m.name}: download builder has no object result")
+                }
+                val aliases = mutableSetOf(result.registerA)
+                for (i in build + 2 until insns.size) {
+                    if (aliases.isEmpty()) break
+                    val insn = insns[i]
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                    if ((insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
+                        ref != null && ref.definingClass in setOf("Landroid/app/AlertDialog;", "Landroid/app/Dialog;") &&
+                        ref.name == "show" && ref.parameterTypes.isEmpty() && ref.returnType == "V"
+                    ) {
+                        val receiver = when (insn) {
+                            is FiveRegisterInstruction -> insn.registerC
+                            is RegisterRangeInstruction -> insn.startRegister
+                            else -> throw PatchException("Unexpected dialog invocation in MissingPackage.${m.name}")
+                        }
+                        if (receiver in aliases) matched.add(i)
+                    }
+                    when (insn.opcode) {
+                        Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16 -> {
+                            val move = insn as TwoRegisterInstruction
+                            if (move.registerB in aliases) aliases.add(move.registerA) else aliases.remove(move.registerA)
+                        }
+                        Opcode.CHECK_CAST -> Unit // The cast does not replace the object.
+                        else -> if (insn.opcode.setsRegister() && insn is OneRegisterInstruction) {
+                            aliases.remove(insn.registerA)
+                            if (insn.opcode.setsWideRegister()) aliases.remove(insn.registerA + 1)
+                        }
+                    }
                 }
             }
-            if (show < 0) null else m to show
+            if (matched.size > 1) throw PatchException("MissingPackage.${m.name}: ${matched.size} matching download dialogs")
+            matched.map { m to it }
         }
-        val (lambda, show) = shows.singleOrNull()
-            ?: throw PatchException("${shows.size} places show MissingPackage's download dialog, expected 1")
-        val dialog = (lambda.implementation!!.instructions.elementAt(show) as FiveRegisterInstruction).registerC
-        lambda.replaceInstruction(show, "invoke-static { v$dialog }, $STORE_GUIDES->show(Landroid/app/AlertDialog;)V")
+        val expected = if (modern) 2 else 1
+        if (shows.size != expected) {
+            throw PatchException("${shows.size} places show MissingPackage's download dialog, expected $expected for ${packageMetadata.versionName}")
+        }
+        for ((lambda, show) in shows) {
+            val insn = lambda.implementation!!.instructions.elementAt(show)
+            val dialog = when (insn) {
+                is FiveRegisterInstruction -> insn.registerC
+                is RegisterRangeInstruction -> insn.startRegister
+                else -> throw PatchException("Unexpected dialog invocation in MissingPackage.${lambda.name}")
+            }
+            lambda.replaceInstruction(show, "invoke-static/range { v$dialog .. v$dialog }, $STORE_GUIDES->show(Landroid/app/AlertDialog;)V")
+        }
     }
 }

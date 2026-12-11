@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-11T06:31:28",
-  "description": "## [2.11.0-dev.2](https://github.com/latanvillegas/morphe-patches_de-max/compare/v2.11.0-dev.1...v2.11.0-dev.2) (2026-12-11)\n\n### 🐛 Bug Fixes\n\n* **samsunggallery:** handle both download-dialog paths on 16.0.00.40 ([797adf0](https://github.com/latanvillegas/morphe-patches_de-max/commit/797adf0774bcf6ec64928668d1d42142c9913946))",
-  "download_url": "https://github.com/latanvillegas/morphe-patches_de-max/releases/download/v2.11.0-dev.2/patches-2.11.0-dev.2.mpp",
+  "created_at": "2026-12-11T06:59:20",
+  "description": "## [2.11.0-dev.3](https://github.com/latanvillegas/morphe-patches_de-max/compare/v2.11.0-dev.2...v2.11.0-dev.3) (2026-12-11)\n\n### 🐛 Bug Fixes\n\n* **samsunggallery:** use Android floating action mode for OCR selection ([ec2ab10](https://github.com/latanvillegas/morphe-patches_de-max/commit/ec2ab10d63bb6d13d3e4fa9c83e0bacc80960157))",
+  "download_url": "https://github.com/latanvillegas/morphe-patches_de-max/releases/download/v2.11.0-dev.3/patches-2.11.0-dev.3.mpp",
   "signature_download_url": "",
-  "version": "2.11.0-dev.2"
+  "version": "2.11.0-dev.3"
 }

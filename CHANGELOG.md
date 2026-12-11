@@ -1,3 +1,9 @@
+## [2.11.0-dev.3](https://github.com/latanvillegas/morphe-patches_de-max/compare/v2.11.0-dev.2...v2.11.0-dev.3) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **samsunggallery:** use Android floating action mode for OCR selection ([ec2ab10](https://github.com/latanvillegas/morphe-patches_de-max/commit/ec2ab10d63bb6d13d3e4fa9c83e0bacc80960157))
+
 ## [2.11.0-dev.2](https://github.com/latanvillegas/morphe-patches_de-max/compare/v2.11.0-dev.1...v2.11.0-dev.2) (2026-12-11)
 
 ### 🐛 Bug Fixes

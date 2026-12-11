@@ -2,10 +2,17 @@ package org.ungoogled.patches.samsunggallery.misc
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.ungoogled.patches.samsunggallery.SamsungGalleryConstants.COMPATIBILITY_SAMSUNG_GALLERY
 
 /** Samsung's OCR SDK, bundled in Gallery with its names kept. */
@@ -19,6 +26,11 @@ private const val TEXT_EXTRACTION_RUNE = "Lcom/samsung/android/app/sdk/deepsky/t
 private const val EXTRACT_TEXT = "Lorg/ungoogled/samsunggallery/ocr/ExtractText;"
 /** The selection's haptic feedback, names kept. */
 private const val VIBRATION_HELPER = "Lcom/samsung/android/app/sdk/deepsky/textextraction/selectionui/helper/VibrationHelper;"
+private const val ACTION_MODE_HELPER =
+    "Lcom/samsung/android/app/sdk/deepsky/textextraction/selectionui/actionmode/TextExtractionActionModeHelper;"
+private const val START_SELECTION_ACTION_MODE =
+    "Landroid/view/ViewParent;->startActionModeForChild(Landroid/view/View;Landroid/view/ActionMode\$Callback;I)Landroid/view/ActionMode;"
+private const val SELECTION_ACTION_MODE = "Lorg/ungoogled/samsunggallery/ocr/SelectionActionMode;"
 
 @Suppress("unused")
 val extractTextPatch = bytecodePatch(
@@ -85,6 +97,40 @@ val extractTextPatch = bytecodePatch(
                 (it.implementation?.registerCount ?: 0) >= 1
         }?.addInstructions(0, "const/4 v0, 0x1\nreturn v0")
             ?: throw PatchException("no $ocrGetter in the text extraction library")
+
+        // DeepSky 9.5.38 requests Samsung's private floating mode (99). AOSP otherwise falls back to
+        // primary action mode and may relayout the OCR host. Preserve the original callback and view,
+        // translating only the proprietary mode where it is not exposed by the framework.
+        if (packageMetadata.versionName == "16.0.00.40") {
+            val actionMode = mutableClassDefByOrNull(ACTION_MODE_HELPER)?.methods?.singleOrNull {
+                it.name == "startActionModeInternal" && it.parameterTypes.isEmpty() &&
+                    it.returnType == "Landroid/view/ActionMode;"
+            } ?: throw PatchException("no DeepSky startActionModeInternal()")
+            val instructions = actionMode.implementation?.instructions?.toList()
+                ?: throw PatchException("no DeepSky action mode implementation")
+            val sites = instructions.withIndex().filter { (_, instruction) ->
+                instruction.opcode == Opcode.INVOKE_INTERFACE &&
+                    ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.toString() ==
+                    START_SELECTION_ACTION_MODE
+            }
+            val site = sites.singleOrNull()
+                ?: throw PatchException("DeepSky action mode: expected one startActionModeForChild, found ${sites.size}")
+            val call = site.value as? FiveRegisterInstruction
+                ?: throw PatchException("DeepSky action mode has unexpected invoke format")
+            val type = instructions.getOrNull(site.index - 1)
+            if (call.registerCount != 4 || type?.opcode != Opcode.CONST_16 ||
+                type !is NarrowLiteralInstruction || type.narrowLiteral != 99 ||
+                type !is OneRegisterInstruction || type.registerA != call.registerF
+            ) {
+                throw PatchException("DeepSky action mode: expected constant 99 in type register")
+            }
+            actionMode.replaceInstruction(
+                site.index,
+                "invoke-static { v${call.registerC}, v${call.registerD}, v${call.registerE}, v${call.registerF} }, " +
+                    "$SELECTION_ACTION_MODE->start(Landroid/view/ViewParent;Landroid/view/View;" +
+                    "Landroid/view/ActionMode\$Callback;I)Landroid/view/ActionMode;",
+            )
+        }
 
         // Selecting text vibrates with One UI's own waveform type (VibrationEffect.SemMagnitudeType), a class other
         // phones don't have: press and hold on text crashed Gallery. Android's own tick and click instead.

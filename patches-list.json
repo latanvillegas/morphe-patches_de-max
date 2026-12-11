@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.10.4",
+  "version": "2.11.0-dev.1",
   "patches": [
     {
       "name": "120 refresh rate",
@@ -2201,6 +2201,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "16.0.00.40",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
+            },
+            {
               "version": "15.9.01.7",
               "versionCodes": null,
               "isExperimental": false,
@@ -2759,6 +2766,13 @@
               "description": "needs Android 15 or newer"
             },
             {
+              "version": "3.7.21.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 35,
+              "description": "needs Android 15 or newer"
+            },
+            {
               "version": "3.4.14.63",
               "versionCodes": null,
               "isExperimental": false,
@@ -3274,6 +3288,13 @@
           "appIconColor": "#F0466E",
           "signatures": null,
           "targets": [
+            {
+              "version": "16.0.00.40",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
+            },
             {
               "version": "15.9.01.7",
               "versionCodes": null,
@@ -5101,6 +5122,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "16.0.00.40",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
+            },
+            {
               "version": "15.9.01.7",
               "versionCodes": null,
               "isExperimental": false,
@@ -5587,6 +5615,13 @@
           "targets": [
             {
               "version": "3.9.04.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 35,
+              "description": "needs Android 15 or newer"
+            },
+            {
+              "version": "3.7.21.3",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 35,
@@ -6242,6 +6277,13 @@
           "appIconColor": "#F0466E",
           "signatures": null,
           "targets": [
+            {
+              "version": "16.0.00.40",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
+            },
             {
               "version": "15.9.01.7",
               "versionCodes": null,
@@ -8416,6 +8458,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "16.0.00.40",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
+            },
+            {
               "version": "15.9.01.7",
               "versionCodes": null,
               "isExperimental": false,
@@ -9301,6 +9350,13 @@
           "appIconColor": "#F0466E",
           "signatures": null,
           "targets": [
+            {
+              "version": "16.0.00.40",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
+            },
             {
               "version": "15.9.01.7",
               "versionCodes": null,
@@ -10498,6 +10554,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "16.0.00.40",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
+            },
+            {
               "version": "15.9.01.7",
               "versionCodes": null,
               "isExperimental": false,
@@ -11075,6 +11138,13 @@
           "appIconColor": "#F0466E",
           "signatures": null,
           "targets": [
+            {
+              "version": "16.0.00.40",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
+            },
             {
               "version": "15.9.01.7",
               "versionCodes": null,

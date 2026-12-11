@@ -1,3 +1,9 @@
+## [2.11.0-dev.1](https://github.com/latanvillegas/morphe-patches_de-max/compare/v2.10.4...v2.11.0-dev.1) (2026-12-11)
+
+### ✨ New Features
+
+* **samsung:** support Gallery 16.0.00.40 and Photo Editor 3.7.21.3 ([5fe0de3](https://github.com/latanvillegas/morphe-patches_de-max/commit/5fe0de3d8c105dc7401c2ed2154f7936ee110ee5))
+
 ## [2.10.4](https://github.com/bearinmindcat/morphe-patches/compare/v2.10.3...v2.10.4) (2026-11-30)
 
 ### 🐛 Bug Fixes

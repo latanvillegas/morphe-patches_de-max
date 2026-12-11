@@ -14,7 +14,7 @@ Select the app you want to patch inside Morphe Manager, follow all instructions 
 ## Patches
 
 <!-- PATCHES_START -->
-> **[v2.10.4](https://github.com/bearinmindcat/morphe-patches/releases/tag/v2.10.4)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;269 patches total
+> **[v2.11.0-dev.1](https://github.com/latanvillegas/morphe-patches_de-max/releases/tag/v2.11.0-dev.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;269 patches total
 <details>
 <summary><img src="docs/icons/pin-google.png" width="20" height="20" align="top"> Google Maps&nbsp;&nbsp;-&gt;&nbsp;&nbsp;<img src="docs/icons/pin-ungoogled.png" width="20" height="20" align="top"> Ungoogled Maps&nbsp;&nbsp;•&nbsp;&nbsp;34 patches</summary>
 <br>
@@ -434,7 +434,7 @@ Select the app you want to patch inside Morphe Manager, follow all instructions 
 <summary><img src="docs/icons/samsung-gallery.png" width="20" height="20" align="top"> Samsung Gallery&nbsp;&nbsp;-&gt;&nbsp;&nbsp;<img src="docs/icons/samsung-gallery.png" width="20" height="20" align="top"> Samsung Gallery&nbsp;&nbsp;•&nbsp;&nbsp;8 patches</summary>
 <br>
 
-**Supported version(s):** 15.9.01.7
+**Supported version(s):** 16.0.00.40, 15.9.01.7
 
 | Patch | Description | Options |
 |----------|----------------|-----------|
@@ -667,7 +667,7 @@ Select the app you want to patch inside Morphe Manager, follow all instructions 
 <summary><img src="docs/icons/samsung-photo-editor.png" width="20" height="20" align="top"> Samsung Photo Editor&nbsp;&nbsp;-&gt;&nbsp;&nbsp;<img src="docs/icons/samsung-photo-editor.png" width="20" height="20" align="top"> Samsung Photo Editor&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
 
-**Supported version(s):** 3.9.04.6 — needs Android 15 or newer, 3.4.14.63 — needs Android 13 or newer
+**Supported version(s):** 3.9.04.6 — needs Android 15 or newer, 3.7.21.3 — needs Android 15 or newer, 3.4.14.63 — needs Android 13 or newer
 
 | Patch | Description | Options |
 |----------|----------------|-----------|
